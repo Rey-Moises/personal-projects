@@ -1,22 +1,18 @@
 import argparse
 import time
+
 from config.config import Config
 from sensors.simulator import PCSimulator
-from vision.vision import PCVision
+
 
 def dispense_if_needed(sim: PCSimulator, cfg: Config) -> None:
-    attempts = 0
-    while sim.read_food_grams() < cfg.target_food_g and attempts < cfg.max_fill_attempts:
-        sim.dispense_food_pulse(cfg.food_pulse_g)
-        attempts += 1
-
-    if sim.water_is_low():
-        sim.dispense_water(cfg.water_pump_sec)
-
-def dispense_if_needed(sim: PCSimulator, cfg: Config) -> None:
+    sim.sync_refill()
     if sim.read_food_grams() <= cfg.food_refill_threshold_g:
         attempts = 0
         while sim.read_food_grams() < cfg.target_food_g and attempts < cfg.max_fill_attempts:
+            if sim.hopper_food_g <= 0:
+                print("  [WARNING] Hopper empty—stopping food fill.")
+                break
             sim.dispense_food_pulse(cfg.food_pulse_g)
             attempts += 1
 
@@ -44,7 +40,14 @@ def main() -> None:
                 dispense_if_needed(sim, cfg)
                 print(f"[STATUS] Food: {sim.read_food_grams()}g | Water low: {sim.water_is_low()}")
         return
+    
+    from vision.vision import PCVision
 
+    vision = PCVision(cfg.camera_index, cfg.min_motion_area)
+    if not vision.is_open():
+        print("Webcam not found. Re-run with --no-cam.")
+        return
+    
     vision = PCVision(cfg.camera_index, cfg.min_motion_area)
     if not vision.is_open():
         print("Webcam not found. Re-run with --no-cam.")

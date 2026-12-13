@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 
+
 @dataclass(frozen=True)
 class Config:
     # Bowl baseline: IKEA UTSADD 11cm x 4cm (240g empty stoneware)
@@ -21,3 +22,9 @@ class Config:
     camera_index: int = 0
     min_motion_area: int = 4000
     log_file: str = "autostray_log.csv"
+
+    # Storage / Hopper capacity (adjust to your containers)
+    hopper_capacity_g: int = 1000
+    reservoir_capacity_ml: int = 1000
+    water_dispense_ml: int = 100
+    status_file: str = "status.json"

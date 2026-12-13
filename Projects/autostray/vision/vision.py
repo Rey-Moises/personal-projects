@@ -1,15 +1,20 @@
 import cv2
 from ultralytics import YOLO
 
-class PCVision:
-    ANIMAL_CLASSES = [15, 16]  # 15: cat, 16: dog
 
-    def __init__(self, camera_source: int | str = 0, min_area: int = 4000, conf: float = 0.45) -> None:
-        self.cap = cv2.VideoCapture(camera_source)
-        self.min_area = min_area
-        self.conf = conf
-        self.prev_gray = None
-        self.model = YOLO("yolov8n.pt")  # Auto-downloads ~6 MB on first run
+class PCVision:
+    ANIMAL_CLASSES = (15, 16)  # 15: cat, 16: dog
+
+    def __init__(self,camera_source: int | str = 0,min_area: int = 1500,conf: float = 0.45,model_path: str = "yolov8n.pt",headless: bool = False,) -> None:
+            self.cap = cv2.VideoCapture(camera_source)
+            self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, 320)
+            self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 240)
+            self.cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+            self.min_area = min_area
+            self.conf = conf
+            self.headless = headless
+            self.prev_gray = None
+            self.model = YOLO(model_path)
 
     def is_open(self) -> bool:
         return self.cap.isOpened()
@@ -32,13 +37,14 @@ class PCVision:
         """Returns (stray_detected, quit_requested)."""
         ok, frame = self.cap.read()
         if not ok:
-            return False, True
+            return False, True, False
+        frame = cv2.resize(frame, (320, 240))
 
         stray_detected = False
         if self._has_motion(frame):
             results = self.model.predict(
-                frame, classes=self.ANIMAL_CLASSES, conf=self.conf, verbose=False
-            )
+                    frame, classes=list(self.ANIMAL_CLASSES), conf=self.conf, imgsz=320, verbose=False)
+            
             for box in results[0].boxes:
                 stray_detected = True
                 x1, y1, x2, y2 = map(int, box.xyxy[0])

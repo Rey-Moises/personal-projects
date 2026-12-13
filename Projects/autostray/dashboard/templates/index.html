@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="5">
+  <title>AutoStray — Live Monitor</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <div class="brand">AutoStray<span>.</span></div>
+      <form method="post" action="/refill">
+        <button class="pill-btn" type="submit">Mark Refilled &rarr;</button>
+      </form>
+    </header>
+
+    <section class="hero">
+      <div class="eyebrow">Autonomous Street Feeder &bull; Live Telemetry</div>
+      <h1>Storage &amp; bowl status at a glance.</h1>
+      <div class="meta-strip">
+        <span>Last Event <b>{{ s.last_event }}</b></span>
+        <span>Updated <b>{{ s.updated_at }}</b></span>
+        <span>Total Dispenses <b>{{ s.dispense_count }}</b></span>
+      </div>
+    </section>
+
+    <div class="section-head">
+      <div class="eyebrow">01 / Storage &amp; Bowls</div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="card-num">01</div>
+        <div class="card-title">Hopper Food Left</div>
+        <div class="card-val">{{ s.hopper_food_g }} g</div>
+        <div class="card-sub">of {{ cfg.hopper_capacity_g }} g ({{ food_pct }}%)</div>
+        <div class="bar"><div class="fill {{ 'low' if food_pct <= 20 else '' }}" style="width:{{ food_pct }}%"></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-num">02</div>
+        <div class="card-title">Water Reservoir Left</div>
+        <div class="card-val">{{ s.reservoir_water_ml }} mL</div>
+        <div class="card-sub">of {{ cfg.reservoir_capacity_ml }} mL ({{ water_pct }}%)</div>
+        <div class="bar"><div class="fill {{ 'low' if water_pct <= 20 else '' }}" style="width:{{ water_pct }}%"></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-num">03</div>
+        <div class="card-title">Active Bowl Status</div>
+        <div class="card-val">{{ s.bowl_food_g }} g</div>
+        <div class="card-sub">Water: <b>{{ 'LOW' if s.bowl_water_low else 'FULL' }}</b></div>
+      </div>
+    </div>
+
+    <div class="section-head">
+      <div class="eyebrow">02 / Recent Events</div>
+    </div>
+
+    <table>
+      <thead>
+        <tr><th>#</th><th>Time</th><th>Event</th><th>Bowl Food</th><th>Hopper Left</th></tr>
+      </thead>
+      <tbody>
+        {% for row in logs %}
+        <tr><td>{{ row[0] }}</td><td>{{ row[1] }}</td><td>{{ row[2] }}</td><td>{{ row[3] }} g</td><td>{{ row[5] }} g</td></tr>
+        {% else %}
+        <tr><td colspan="5">No dispense events logged yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</body>
+</html>
