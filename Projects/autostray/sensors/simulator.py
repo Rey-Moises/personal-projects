@@ -20,10 +20,11 @@ class PCSimulator:
         return self.water_low
 
     def dispense_food_pulse(self, step_g: int) -> None:
-        print(f"  [SERVO] Dispensing +{step_g}g food...")
         time.sleep(0.25)
         self.food_g += step_g
         self._log("DISPENSE_FOOD")
+        print(f"  [SERVO] Dispensing +{step_g}g food (now {self.food_g}g)...")
+        
 
     def dispense_water(self, seconds: float) -> None:
         print(f"  [PUMP] Pumping water for {seconds}s...")

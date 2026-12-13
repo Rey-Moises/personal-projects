@@ -13,6 +13,17 @@ def dispense_if_needed(sim: PCSimulator, cfg: Config) -> None:
     if sim.water_is_low():
         sim.dispense_water(cfg.water_pump_sec)
 
+def dispense_if_needed(sim: PCSimulator, cfg: Config) -> None:
+    if sim.read_food_grams() <= cfg.food_refill_threshold_g:
+        attempts = 0
+        while sim.read_food_grams() < cfg.target_food_g and attempts < cfg.max_fill_attempts:
+            sim.dispense_food_pulse(cfg.food_pulse_g)
+            attempts += 1
+
+    if sim.water_is_low():
+        sim.dispense_water(cfg.water_pump_sec)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="AutoStray PC Draft")
     parser.add_argument("--no-cam", action="store_true", help="Run terminal-only without webcam")
@@ -40,19 +51,33 @@ def main() -> None:
         return
 
     last_dispense = 0.0
+    stray_already_served = False
+
     try:
         while True:
             status = f"Food: {sim.read_food_grams()}g/{cfg.target_food_g}g | Water low: {sim.water_is_low()}"
-            detected, quit_now = vision.check_frame(status)
+            detected, quit_now, eat_now = vision.check_frame(status)
             if quit_now:
                 break
+            if eat_now:
+                sim.simulate_consumption()
+
+            if not detected:
+                stray_already_served = False  # Reset only after the stray leaves
+                continue
 
             now = time.time()
-            if detected and (now - last_dispense) >= cfg.cooldown_sec:
-                print("\n[VISION] Motion/stray triggered! Checking bowls...")
+            if not stray_already_served and (now - last_dispense) >= cfg.cooldown_sec:
+                print("\n[VISION] Stray detected! Checking bowls...")
                 dispense_if_needed(sim, cfg)
+
+                food_now = sim.read_food_grams()
+                food_state = "FULL" if food_now >= cfg.target_food_g else f"{food_now}g / {cfg.target_food_g}g"
+                water_state = "LOW" if sim.water_is_low() else f"FULL (~{cfg.target_water_ml}mL)"
+                print(f"  [STATUS] Food: {food_now}g ({food_state}) | Water: {water_state}")
+
                 last_dispense = time.time()
-                sim.simulate_consumption()
+                stray_already_served = True
     finally:
         vision.close()
 
