@@ -3,3 +3,5 @@ __pycache__/
 *.pyc
 autostray_log.csv
 status.json
+.coverage
+yolov8n_ncnn_model/
